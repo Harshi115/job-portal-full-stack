@@ -1,129 +1,78 @@
-# 💼 Job Portal – Full Stack MERN Application  
+# Job Portal — Full Stack MERN Application
 
-[![React](https://img.shields.io/badge/Frontend-React-61DBFB?logo=react&logoColor=white)](https://react.dev/)  
-[![Node.js](https://img.shields.io/badge/Backend-Node.js-339933?logo=node.js&logoColor=white)](https://nodejs.org/)  
-[![Express](https://img.shields.io/badge/Framework-Express-000000?logo=express&logoColor=white)](https://expressjs.com/)  
-[![MongoDB](https://img.shields.io/badge/Database-MongoDB-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)  
-[![Clerk](https://img.shields.io/badge/Auth-Clerk-3E63DD?logo=clerk&logoColor=white)](https://clerk.com/)  
-[![Sentry](https://img.shields.io/badge/Monitoring-Sentry-362D59?logo=sentry&logoColor=white)](https://sentry.io/)  
-[![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/)  
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)  
+A job portal where job seekers can browse openings, apply and manage their résumés, while recruiters can post jobs and review applications.
 
-## 📖 Overview  
+## Features
 
-This project is a **Full Stack Job Portal Website** built with the **MERN stack** (MongoDB, Express, React, Node.js).  
+- Job seeker authentication with Clerk
+- Job search and applications
+- Résumé uploads through Cloudinary
+- Recruiter registration, login and dashboard
+- Application management for recruiters
+- Error monitoring through the Sentry integration
 
-- 👩‍💻 **Job Seekers** can:  
-  - Search and apply for job openings  
-  - Upload and manage their resume  
-  - Authenticate securely via **Clerk**  
+## Tech stack
 
-- 🏢 **Recruiters** can:  
-  - Post and manage job openings  
-  - Review applications from candidates  
-  - Accept or reject applications  
-  - View applicants’ resumes  
+React (Vite), Node.js, Express, MongoDB, Clerk, Cloudinary, and Sentry.
 
-- 🛡 **Sentry** is integrated for error tracking, performance monitoring, and MongoDB query optimization.  
+## Getting started
 
-- ☁️ The app is deployed on **Vercel** for global scalability.  
+Prerequisites: Node.js and npm, a MongoDB instance or Atlas cluster, and Clerk and Cloudinary accounts.
 
----
-
-## ✨ Features  
-
-- 🔐 **Authentication** – Job seekers login/signup with Clerk  
-- 📄 **Resume Upload** – Applicants upload resumes to their profile  
-- 🔎 **Job Search & Apply** – Find job openings and apply directly  
-- 📊 **Recruiter Dashboard** – Manage job posts & applications  
-- ✅ **Application Management** – Accept/Reject applicants with one click  
-- 📈 **Monitoring** – Track errors & performance with **Sentry**  
-- 🌍 **Deployment** – Hosted on **Vercel**  
-
----
-
-## 🛠️ Tech Stack  
-
-| Layer       | Technology |
-|-------------|------------|
-| **Frontend** | React.js (Vite or CRA) |
-| **Backend**  | Node.js + Express.js |
-| **Database** | MongoDB (Atlas or local) |
-| **Auth**     | Clerk |
-| **Monitoring** | Sentry |
-| **Deployment** | Vercel |
-
----
-
-## ⚙️ Installation  
-
-### 1️⃣ Clone the repository  
 ```bash
-git clone https://github.com/your-username/job-portal.git
-cd job-portal
-# Install server dependencies
+git clone https://github.com/Harshi115/job-portal-full-stack.git
+cd job-portal-full-stack
 cd server
-npm install
-
-# Install client dependencies
+npm ci
 cd ../client
-npm install
-3️⃣ Setup environment variables
+npm ci
+```
 
-Create a .env file in server and client:
+### Environment variables
 
-Server .env:
-MONGO_URI=your_mongodb_uri
-CLERK_API_KEY=your_clerk_api_key
-SENTRY_DSN=your_sentry_dsn
-PORT=5000
-Client .env:
-# Run backend
+Create `server/.env` and `client/.env` using the respective `.env.example` files.
+
+- `MONGODB_URI` is the MongoDB connection base URI; the current database connection code appends `/job-portal`, so do not include an existing database path or trailing slash.
+- `JWT_SECRET` is a private, strong random secret for recruiter authentication.
+- `CLERK_WEBHOOK_SECRET` is the signing secret for Clerk's webhook endpoint, `POST /webhooks`.
+- Set the Clerk keys and Cloudinary configuration with your own project credentials.
+- `VITE_BACKEND_URL` should match the backend address (http://localhost:5000 by default). Only the Clerk publishable key and the API URL belong in the frontend environment.
+
+Never commit real environment credentials.
+
+### Run locally
+
+Open two terminals at the repository root.
+
+Backend:
+
+```bash
 cd server
+npm run server
+```
+
+Frontend:
+
+```bash
+cd client
 npm run dev
+```
 
-# Run frontend
-cd ../client
-npm start
-4️⃣ Run the app
-# Run backend
-cd server
-npm run dev
+Open the browser URL printed by Vite. To verify the backend is running, visit http://localhost:5000/; the API should respond with `API Working`.
 
-# Run frontend
-cd ../client
-npm start
-Deployment
+### Project structure
 
-Backend: Hosted on Vercel Serverless Functions or Render/Heroku
+- `client/src/components/` — shared React UI
+- `client/src/pages/` — job seeker and recruiter pages
+- `client/src/context/` — frontend state and API access
+- `server/controllers/` — application, company and job logic
+- `server/models/` — MongoDB data models
+- `server/routes/` — API routes
 
-Frontend: Deployed on Vercel
-📌 Roadmap
+## Deployment
 
- Add filtering & advanced search for jobs
+Both applications include Vercel configuration. Deploy the frontend and backend with their respective environment variables, and update the frontend API URL to the deployed backend. Configure Clerk to use the deployed webhook URL.
 
- Email notifications for recruiters & applicants
+## Contributing
 
- Resume parsing with AI
-
- Role-based authentication (Admin Panel)
-
-🤝 Contributing
-
-Contributions are welcome!
-
-Fork this repository
-
-Create your branch (git checkout -b feature/YourFeature)
-
-Commit changes (git commit -m 'Add some feature')
-
-Push to branch (git push origin feature/YourFeature)
-
-Open a Pull Request
-
-📜 License
-
-This project is licensed under the MIT License.
-
-
+Report reproducible bugs in GitHub Issues or open a pull request with a clear description and testing notes.
