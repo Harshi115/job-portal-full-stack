@@ -14,7 +14,7 @@ const Dashboard = () => {
         setCompanyToken(null)
         localStorage.removeItem('companyToken')
         setCompanyData(null)
-        navigate('/')
+        navigate('/live')
     }
 
     useEffect(() => {
@@ -23,14 +23,14 @@ const Dashboard = () => {
         }
     }, [companyData])
 
-    if (!companyToken) return <main className='p-10'><h1 className='text-2xl font-semibold'>Recruiter dashboard</h1><p className='mt-3'>Sign in as a recruiter to manage jobs.</p><button className='mt-4 px-4 py-2 bg-blue-700 text-white rounded' onClick={() => setShowRecruiterLogin(true)}>Recruiter login</button><button className='ml-4 text-blue-700' onClick={() => navigate('/')}>Back to jobs</button></main>
+    if (!companyToken) return <main className='p-10'><h1 className='text-2xl font-semibold'>Recruiter dashboard</h1><p className='mt-3'>Sign in as a recruiter to manage jobs.</p><button className='mt-4 px-4 py-2 bg-blue-700 text-white rounded' onClick={() => setShowRecruiterLogin(true)}>Recruiter login</button><button className='ml-4 text-blue-700' onClick={() => navigate('/live')}>Back to jobs</button></main>
     return (
         <div className='min-h-screen'>
 
             {/* Navbar for Recuriter Panel */}
             <div className='shadow py-4'>
                 <div className='px-5 flex justify-between items-center'>
-                    <img onClick={e => navigate('/')} className='max-sm:w-32 cursor-pointer' src={assets.logo} alt="" />
+                    <img onClick={e => navigate('/live')} className='max-sm:w-32 cursor-pointer' src={assets.logo} alt="" />
                     {companyData && (
                         <div className='flex items-center gap-3'>
                             <p className='max-sm:hidden'>Welcome, {companyData.name}</p>
