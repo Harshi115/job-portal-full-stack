@@ -1,9 +1,10 @@
-# Job Portal — Full Stack MERN Application
+# TalentLane — Full Stack Job Portal
 
 A responsive job portal for discovering openings, submitting applications, managing résumés and recruiting candidates.
 
-- **Live frontend:** https://job-portal-full-stack-gute.vercel.app/
-- **Portfolio demo:** https://job-portal-full-stack-gute.vercel.app/demo
+- **Interactive portfolio demo (default landing page):** https://job-portal-full-stack-gute.vercel.app/
+- **Live MERN portal:** https://job-portal-full-stack-gute.vercel.app/live
+- **Direct demo URL:** https://job-portal-full-stack-gute.vercel.app/demo
 - **API:** https://job-portal-full-stack-theta.vercel.app/
 - **Database health:** https://job-portal-full-stack-theta.vercel.app/health
 
@@ -13,8 +14,18 @@ A responsive job portal for discovering openings, submitting applications, manag
 - Job seeker authentication with Clerk and a personal application history.
 - PDF résumé uploads (3 MB limit), authenticated Cloudinary delivery for newly uploaded résumés.
 - Recruiter registration, login, job posting, visibility management and application review.
-- Separate interactive demo with fictional jobs, filters, local saved jobs and practice applications. No credentials, personal details or submissions to employers.
+- Interactive local demo with fictional job listings and applicants, search/filter/sort, candidate profile, saved jobs, application history, reporting dashboard, recruiter job publishing/editing/closing, and synchronized application status changes. No real employer submissions.
 - Error and loading states, guarded routes, scoped recruiter mutations, and automated tests.
+
+## Present the demo
+
+1. Open the home page. Search a role, save it, open details, use the sample cover message, and submit a practice application.
+2. Open My applications to see Submitted. Switch to Recruiter, view the application details and change its status to Interview.
+3. Switch back to Candidate and view the updated status.
+4. Switch to Recruiter, post a fictional role, then switch to Candidate and search for the new listing. Edit or close it from Manage jobs.
+5. Use Profile to update sample candidate details; reset the demo workspace from the footer before the next presentation.
+
+The application features are isolated from the live database. Real authentication, résumé delivery and employer submissions require functioning configured providers.
 
 ## Technology
 
@@ -48,7 +59,7 @@ npm run dev
 | `FRONTEND_ORIGIN` | Comma-separated allowed frontend origins, without trailing slashes (defaults to the existing deployed frontend and localhost:5173). |
 | `SENTRY_DSN` | Optional error monitoring. |
 
-Client env: `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_BACKEND_URL` (API origin, no trailing path). Without a Clerk key, the client displays only the standalone portfolio demo. Use matching production Clerk keys before enabling real users. Never commit credentials.
+Client env: `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_BACKEND_URL` (API origin, no trailing path). The demo is the default entry point and does not initialize Clerk or the live API. The separate live route requires a Clerk key. Use matching production Clerk keys before enabling real users. Never commit credentials.
 
 ## Deploy on Vercel
 
@@ -63,7 +74,7 @@ cd server && npm ci && npm test
 cd ../client && npm ci && node --test tests/*.test.js && npm run build
 ```
 
-The GitHub Actions workflow runs both suites and the client production build. The demo does not communicate with the API. Production sign-in, uploading and job submission require working provider credentials and should be verified separately.
+The GitHub Actions workflow runs both suites and the client production build. The demo does not communicate with the API. Demo state persists in browser local storage and can be reset from the footer. Résumé selection stores only a filename for practice; the demo does not upload or retain file contents. Production sign-in, uploading and job submission require working provider credentials and should be verified separately.
 
 ## Credits
 

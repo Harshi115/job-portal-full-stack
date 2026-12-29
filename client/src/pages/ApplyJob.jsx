@@ -148,7 +148,7 @@ const ApplyJob = () => {
       <Footer />
     </>
   ) : (
-    loadError ? <><Navbar /><main className='container mx-auto p-8'><p role='alert'>{loadError}</p><button className='text-blue-700 underline mr-5 mt-4' onClick={fetchJob}>Retry</button><button className='text-blue-700 underline' onClick={() => navigate('/')}>Back to jobs</button></main></> : <Loading />
+    loadError ? <><Navbar /><main className='container mx-auto p-8'><p role='alert'>{loadError}</p><button className='text-blue-700 underline mr-5 mt-4' onClick={fetchJob}>Retry</button><button className='text-blue-700 underline' onClick={() => navigate('/live')}>Back to jobs</button></main></> : <Loading />
   )
 }
 

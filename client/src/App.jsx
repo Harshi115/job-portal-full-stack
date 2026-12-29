@@ -1,7 +1,6 @@
 import { useContext } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import Home from './pages/Home'
-import Demo from './pages/Demo'
 import ApplyJob from './pages/ApplyJob'
 import Applications from './pages/Applications'
 import RecruiterLogin from './components/RecruiterLogin'
@@ -19,12 +18,11 @@ const App = () => {
   const { showRecruiterLogin, companyToken } = useContext(AppContext)
 
   return (
-    <div>
+    <div className='live-shell'>
       {showRecruiterLogin && <RecruiterLogin />}
       <ToastContainer />
       <Routes>
-        <Route path='/' element={<Home />} />
-        <Route path='/demo' element={<Demo />} />
+        <Route path='/live' element={<Home />} />
         <Route path='/apply-job/:id' element={<ApplyJob />} />
         <Route path='/applications' element={<Applications />} />
         <Route path='/dashboard' element={<Dashboard />}>
@@ -36,6 +34,7 @@ const App = () => {
             </> : null
           }
         </Route>
+        <Route path='*' element={<Navigate to='/' replace />} />
       </Routes>
     </div>
   )
