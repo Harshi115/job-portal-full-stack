@@ -7,12 +7,13 @@ export const getJobs = async (req, res) => {
     try {
 
         const jobs = await Job.find({ visible: true })
-            .populate({ path: 'companyId', select: '-password' })
+            .populate({ path: 'companyId', select: 'name image' })
+            .sort({ date: -1 })
 
-        res.json({ success: true, jobs })
+        res.json({ success: true, jobs: jobs.filter(job => job.companyId) })
 
     } catch (error) {
-        res.json({ success: false, message: error.message })
+        res.status(error.name === 'CastError' ? 404 : 500).json({ success: false, message: error.name === 'CastError' ? 'Job not found' : 'Unable to load jobs.' })
     }
 }
 
@@ -22,14 +23,14 @@ export const getJobById = async (req, res) => {
 
         const { id } = req.params
 
-        const job = await Job.findById(id)
+        const job = await Job.findOne({ _id: id, visible: true })
             .populate({
                 path: 'companyId',
-                select: '-password'
+                select: 'name image'
             })
 
-        if (!job) {
-            return res.json({
+        if (!job || !job.companyId) {
+            return res.status(404).json({
                 success: false,
                 message: 'Job not found'
             })
@@ -41,6 +42,6 @@ export const getJobById = async (req, res) => {
         })
 
     } catch (error) {
-        res.json({ success: false, message: error.message })
+        res.status(error.name === 'CastError' ? 404 : 500).json({ success: false, message: error.name === 'CastError' ? 'Job not found' : 'Unable to load jobs.' })
     }
 }

@@ -3,7 +3,10 @@ import { applyForJob, getUserData, getUserJobApplications, updateUserResume } fr
 import upload from '../config/multer.js'
 
 
+import { protectUser } from '../middleware/authMiddleware.js'
+
 const router = express.Router()
+router.use(protectUser)
 
 // Get user Data
 router.get('/user', getUserData)

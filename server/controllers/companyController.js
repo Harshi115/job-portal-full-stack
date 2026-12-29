@@ -1,6 +1,6 @@
 import Company from "../models/Company.js";
 import bcrypt from 'bcrypt'
-import { v2 as cloudinary } from 'cloudinary'
+import { uploadFile, resumeDelivery } from '../utils/upload.js'
 import generateToken from "../utils/generateToken.js";
 import Job from "../models/Job.js";
 import JobApplication from "../models/JobApplication.js";
@@ -8,12 +8,13 @@ import JobApplication from "../models/JobApplication.js";
 // Register a new company
 export const registerCompany = async (req, res) => {
 
-    const { name, email, password } = req.body
+    const { name, password } = req.body
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : ""
 
     const imageFile = req.file;
 
-    if (!name || !email || !password || !imageFile) {
-        return res.json({ success: false, message: "Missing Details" })
+    if (typeof name !== 'string' || !name.trim() || !email || typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72 || !imageFile) {
+        return res.json({ success: false, message: "Enter a company name, email, password of 8–72 bytes, and logo." })
     }
 
     try {
@@ -27,10 +28,10 @@ export const registerCompany = async (req, res) => {
         const salt = await bcrypt.genSalt(10)
         const hashPassword = await bcrypt.hash(password, salt)
 
-        const imageUpload = await cloudinary.uploader.upload(imageFile.path)
+        const imageUpload = await uploadFile(imageFile, { resource_type: 'image', folder: 'job-portal/company-logos' })
 
         const company = await Company.create({
-            name,
+            name: name.trim(),
             email,
             password: hashPassword,
             image: imageUpload.secure_url
@@ -48,20 +49,21 @@ export const registerCompany = async (req, res) => {
         })
 
     } catch (error) {
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: "Unable to complete recruiter request." })
     }
 }
 
 // Login Company
 export const loginCompany = async (req, res) => {
 
-    const { email, password } = req.body
+    const { password } = req.body
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : ""
 
     try {
 
         const company = await Company.findOne({ email })
 
-        if (await bcrypt.compare(password, company.password)) {
+        if (company && typeof password === "string" && await bcrypt.compare(password, company.password)) {
 
             res.json({
                 success: true,
@@ -76,11 +78,11 @@ export const loginCompany = async (req, res) => {
 
         }
         else {
-            res.json({ success: false, message: 'Invalid email or password' })
+            res.status(401).json({ success: false, message: 'Invalid email or password' })
         }
 
     } catch (error) {
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: "Unable to complete recruiter request." })
     }
 
 }
@@ -96,7 +98,7 @@ export const getCompanyData = async (req, res) => {
 
     } catch (error) {
         res.json({
-            success: false, message: error.message
+            success: false, message: "Unable to complete recruiter request."
         })
     }
 
@@ -111,6 +113,9 @@ export const postJob = async (req, res) => {
 
     try {
 
+        if (![title, description, location, level, category].every(value => typeof value === 'string' && value.trim()) || !Number.isFinite(Number(salary)) || Number(salary) <= 0) {
+            return res.status(400).json({ success: false, message: 'Complete all job fields and enter a positive salary.' });
+        }
         const newJob = new Job({
             title,
             description,
@@ -124,11 +129,11 @@ export const postJob = async (req, res) => {
 
         await newJob.save()
 
-        res.json({ success: true, newJob })
+        res.json({ success: true, newJob, message: "Job posted" })
 
     } catch (error) {
 
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: "Unable to complete recruiter request." })
 
     }
 
@@ -143,14 +148,14 @@ export const getCompanyJobApplicants = async (req, res) => {
 
         // Find job applications for the user and populate related data
         const applications = await JobApplication.find({ companyId })
-            .populate('userId', 'name image resume')
+            .populate('userId', 'name image resume +resumePublicId')
             .populate('jobId', 'title location category level salary')
             .exec()
 
-        return res.json({ success: true, applications })
+        return res.json({ success: true, applications: applications.map(application => ({ ...application.toObject(), userId: resumeDelivery(application.userId) })) })
 
     } catch (error) {
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: "Unable to complete recruiter request." })
     }
 }
 
@@ -164,14 +169,14 @@ export const getCompanyPostedJobs = async (req, res) => {
 
         // Adding No. of applicants info in data
         const jobsData = await Promise.all(jobs.map(async (job) => {
-            const applicants = await JobApplication.find({ jobId: job._id });
-            return { ...job.toObject(), applicants: applicants.length }
+            const applicants = await JobApplication.countDocuments({ jobId: job._id, companyId });
+            return { ...job.toObject(), applicants }
         }))
 
         res.json({ success: true, jobsData })
 
     } catch (error) {
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: "Unable to complete recruiter request." })
     }
 }
 
@@ -183,13 +188,15 @@ export const ChangeJobApplicationsStatus = async (req, res) => {
         const { id, status } = req.body
 
         // Find Job application and update status
-        await JobApplication.findOneAndUpdate({ _id: id }, { status })
+        if (!['Accepted', 'Rejected', 'Pending'].includes(status)) return res.status(400).json({ success: false, message: 'Invalid application status.' });
+        const updated = await JobApplication.findOneAndUpdate({ _id: id, companyId: req.company._id }, { status }, { new: true, runValidators: true });
+        if (!updated) return res.status(404).json({ success: false, message: 'Application not found.' });
 
         res.json({ success: true, message: 'Status Changed' })
 
     } catch (error) {
 
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: "Unable to complete recruiter request." })
 
     }
 }
@@ -202,17 +209,15 @@ export const changeVisiblity = async (req, res) => {
 
         const companyId = req.company._id
 
-        const job = await Job.findById(id)
-
-        if (companyId.toString() === job.companyId.toString()) {
-            job.visible = !job.visible
-        }
+        const job = await Job.findOne({ _id: id, companyId })
+        if (!job) return res.status(404).json({ success: false, message: "Job not found." });
+        job.visible = !job.visible
 
         await job.save()
 
-        res.json({ success: true, job })
+        res.json({ success: true, job, message: "Visibility updated" })
 
     } catch (error) {
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: "Unable to complete recruiter request." })
     }
 }

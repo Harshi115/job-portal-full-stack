@@ -7,7 +7,7 @@ const Dashboard = () => {
 
     const navigate = useNavigate()
 
-    const { companyData, setCompanyData, setCompanyToken } = useContext(AppContext)
+    const { companyData, companyToken, setCompanyData, setCompanyToken, setShowRecruiterLogin } = useContext(AppContext)
 
     // Function to logout for company
     const logout = () => {
@@ -18,11 +18,12 @@ const Dashboard = () => {
     }
 
     useEffect(() => {
-        if (companyData) {
+        if (companyData && (window.location.pathname === '/dashboard' || window.location.pathname === '/dashboard/')) {
             navigate('/dashboard/manage-jobs')
         }
     }, [companyData])
 
+    if (!companyToken) return <main className='p-10'><h1 className='text-2xl font-semibold'>Recruiter dashboard</h1><p className='mt-3'>Sign in as a recruiter to manage jobs.</p><button className='mt-4 px-4 py-2 bg-blue-700 text-white rounded' onClick={() => setShowRecruiterLogin(true)}>Recruiter login</button><button className='ml-4 text-blue-700' onClick={() => navigate('/')}>Back to jobs</button></main>
     return (
         <div className='min-h-screen'>
 

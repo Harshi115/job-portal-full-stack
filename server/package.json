@@ -4,8 +4,9 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "server": "nodemon server.js",
-    "start": "node server.js"
+    "server": "nodemon start.js",
+    "start": "node start.js",
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [],
   "author": "",
