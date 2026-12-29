@@ -65,4 +65,8 @@ cd ../client && npm ci && node --test tests/*.test.js && npm run build
 
 The GitHub Actions workflow runs both suites and the client production build. The demo does not communicate with the API. Production sign-in, uploading and job submission require working provider credentials and should be verified separately.
 
-Original tutorial UI and assets remain credited in the footer.
+## Credits
+
+Original tutorial UI and assets: GreatStack (greatstack.dev). Original copyright notice: Copyright @GreatStack.dev | All right reserved.
+
+The application improvements and portfolio demo are documented above.
