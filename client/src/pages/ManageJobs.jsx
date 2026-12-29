@@ -11,11 +11,13 @@ const ManageJobs = () => {
   const navigate = useNavigate()
 
   const [jobs, setJobs] = useState(false)
+  const [loadError, setLoadError] = useState(false)
 
   const { backendUrl, companyToken } = useContext(AppContext)
 
   // Function to fetch company Job Applications data 
   const fetchCompanyJobs = async () => {
+    setLoadError(false)
 
     try {
 
@@ -26,11 +28,11 @@ const ManageJobs = () => {
       if (data.success) {
         setJobs(data.jobsData.reverse())
       } else {
-        toast.error(data.message)
+        setLoadError(true); toast.error(data.message)
       }
 
     } catch (error) {
-      toast.error(error.message)
+      setLoadError(true); toast.error(error.response?.data?.message || 'Unable to load jobs.')
     }
 
   }
@@ -64,6 +66,7 @@ const ManageJobs = () => {
     }
   }, [companyToken])
 
+  if (loadError) return <div className="p-6"><p role="alert">Unable to load your jobs.</p><button className="text-blue-700 underline" onClick={fetchCompanyJobs}>Retry</button></div>
   return jobs ? jobs.length === 0 ? (
     <div className='flex items-center justify-center h-[70vh]'>
       <p className='text-xl sm:text-2xl'>No Jobs Available or posted</p>

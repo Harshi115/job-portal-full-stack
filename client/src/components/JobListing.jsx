@@ -2,10 +2,11 @@ import { useContext, useEffect, useState } from 'react'
 import { AppContext } from '../context/AppContext'
 import { assets, JobCategories, JobLocations } from '../assets/assets'
 import JobCard from './JobCard'
+import { Link } from 'react-router-dom'
 
 const JobListing = () => {
 
-    const { isSearched, searchFilter, setSearchFilter, jobs } = useContext(AppContext)
+    const { isSearched, searchFilter, setSearchFilter, jobs, jobsStatus, fetchJobs } = useContext(AppContext)
 
     const [showFilter, setShowFilter] = useState(false)
     const [currentPage, setCurrentPage] = useState(1)
@@ -36,7 +37,7 @@ const JobListing = () => {
 
         const matchesSearchLocation = job => searchFilter.location === "" || job.location.toLowerCase().includes(searchFilter.location.toLowerCase())
 
-        const newFilteredJobs = jobs.slice().reverse().filter(
+        const newFilteredJobs = jobs.slice().filter(
             job => matchesCategory(job) && matchesLocation(job) && matchesTitle(job) && matchesSearchLocation(job)
         )
 
@@ -121,10 +122,14 @@ const JobListing = () => {
             {/* Job listings */}
             <section className='w-full lg:w-3/4 text-gray-800 max-lg:px-4'>
                 <h3 className='font-medium text-3xl py-2' id='job-list'>Latest jobs</h3>
-                <p className='mb-8'>Get your desired job from top companies</p>
+                <p className='mb-8'>Find roles by category, location and title.</p>
+                {jobsStatus === 'loading' && <p role='status' className='p-6 bg-gray-50 rounded-lg'>Loading jobs…</p>}
+                {jobsStatus === 'error' && <div role='alert' className='p-6 bg-amber-50 border border-amber-200 rounded-lg'><h4 className='font-semibold'>Live jobs are temporarily unavailable</h4><p className='mt-2 text-sm'>The database may be offline. Retry or explore clearly labeled sample jobs.</p><div className='flex gap-3 mt-4'><button onClick={fetchJobs} className='bg-purple-800 text-white px-4 py-2 rounded'>Retry</button><Link className='border border-purple-800 text-purple-800 px-4 py-2 rounded' to='/demo'>Explore demo</Link></div></div>}
+                {jobsStatus === 'ready' && <p className='mb-4 text-sm text-gray-600'>{filteredJobs.length} matching {filteredJobs.length === 1 ? 'job' : 'jobs'}</p>}
+                {jobsStatus === 'ready' && !filteredJobs.length && <div className='p-6 bg-gray-50 rounded-lg'><p>No matching live jobs.</p><button className='text-blue-700 mt-2 underline' onClick={() => { setSearchFilter({ title: '', location: '' }); setSelectedCategories([]); setSelectedLocations([]) }}>Clear filters</button><Link className='ml-4 text-blue-700 underline' to='/demo'>Explore demo</Link></div>}
                 <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4'>
                     {filteredJobs.slice((currentPage - 1) * 6, currentPage * 6).map((job, index) => (
-                        <JobCard key={index} job={job} />
+                        <JobCard key={job._id} job={job} />
                     ))}
                 </div>
 

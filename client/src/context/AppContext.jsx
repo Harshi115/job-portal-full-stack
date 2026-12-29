@@ -1,152 +1,87 @@
-import { createContext, useEffect, useState } from "react";
-import axios from "axios";
-import { toast } from "react-toastify";
-import { useAuth, useUser } from "@clerk/clerk-react";
+import { createContext, useCallback, useEffect, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'react-toastify';
+import { useAuth, useUser } from '@clerk/clerk-react';
+import { errorMessage } from '../utils/jobs';
 
-export const AppContext = createContext()
+axios.defaults.timeout = 12000;
+export const AppContext = createContext();
 
-export const AppContextProvider = (props) => {
+export function AppContextProvider({ children }) {
+    const backendUrl = (import.meta.env.VITE_BACKEND_URL || (import.meta.env.DEV ? 'http://localhost:5000' : 'https://job-portal-full-stack-theta.vercel.app')).trim().replace(/\/+$/, '');
+    const { user, isLoaded } = useUser();
+    const { getToken } = useAuth();
+    const [searchFilter, setSearchFilter] = useState({ title: '', location: '' });
+    const [isSearched, setIsSearched] = useState(false);
+    const [jobs, setJobs] = useState([]);
+    const [jobsStatus, setJobsStatus] = useState('loading');
+    const [showRecruiterLogin, setShowRecruiterLogin] = useState(false);
+    const [companyToken, setCompanyToken] = useState(() => localStorage.getItem('companyToken'));
+    const [companyData, setCompanyData] = useState(null);
+    const [userData, setUserData] = useState(null);
+    const [userApplications, setUserApplications] = useState([]);
+    const [userStatus, setUserStatus] = useState('loading');
 
-    const backendUrl = import.meta.env.VITE_BACKEND_URL
-
-    const { user } = useUser()
-    const { getToken } = useAuth()
-
-    const [searchFilter, setSearchFilter] = useState({
-        title: '',
-        location: ''
-    })
-
-    const [isSearched, setIsSearched] = useState(false)
-
-    const [jobs, setJobs] = useState([])
-
-    const [showRecruiterLogin, setShowRecruiterLogin] = useState(false)
-
-    const [companyToken, setCompanyToken] = useState(null)
-    const [companyData, setCompanyData] = useState(null)
-
-    const [userData, setUserData] = useState(null)
-    const [userApplications, setUserApplications] = useState([])
-
-    // Function to Fetch Jobs 
-    const fetchJobs = async () => {
+    const fetchJobs = useCallback(async () => {
+        setJobsStatus('loading');
         try {
-
-            const { data } = await axios.get(backendUrl + '/api/jobs')
-
-            if (data.success) {
-                setJobs(data.jobs)
-            } else {
-                toast.error(data.message)
-            }
-
-        } catch (error) {
-            toast.error(error.message)
+            const { data } = await axios.get(backendUrl + '/api/jobs');
+            if (!data.success || !Array.isArray(data.jobs)) throw new Error('Invalid API response');
+            setJobs(data.jobs.filter(job => job && job.companyId && job.visible !== false));
+            setJobsStatus('ready');
+        } catch {
+            setJobs([]);
+            setJobsStatus('error');
         }
-    }
-
-    // Function to Fetch Company Data
-    const fetchCompanyData = async () => {
+    }, [backendUrl]);
+    const fetchCompanyData = useCallback(async () => {
+        if (!companyToken) return;
         try {
-
-            const { data } = await axios.get(backendUrl + '/api/company/company', { headers: { token: companyToken } })
-
-            if (data.success) {
-                setCompanyData(data.company)
-            } else {
-                toast.error(data.message)
-            }
-
+            const { data } = await axios.get(backendUrl + '/api/company/company', { headers: { token: companyToken } });
+            if (!data.success) throw new Error('Invalid session');
+            setCompanyData(data.company);
         } catch (error) {
-            toast.error(error.message)
+            if (error.response?.status === 401 || error.message === 'Invalid session') {
+                localStorage.removeItem('companyToken');
+                setCompanyToken(null);
+                setCompanyData(null);
+            } else toast.error(errorMessage(error, 'Recruiter service unavailable.'));
         }
-    }
-
-    // Function to Fetch User Data
-    const fetchUserData = async () => {
+    }, [backendUrl, companyToken]);
+    const fetchUserData = useCallback(async () => {
+        setUserStatus('loading');
         try {
-
             const token = await getToken();
-
-            const { data } = await axios.get(backendUrl + '/api/users/user',
-                { headers: { Authorization: `Bearer ${token}` } })
-
-            if (data.success) {
-                setUserData(data.user)
-            } else (
-                toast.error(data.message)
-            )
-
-        } catch (error) {
-            toast.error(error.message)
+            if (!token) { setUserStatus('signed-out'); return; }
+            const { data } = await axios.get(backendUrl + '/api/users/user', { headers: { Authorization: 'Bearer ' + token } });
+            if (!data.success) throw new Error('Profile unavailable');
+            setUserData(data.user);
+            setUserStatus('ready');
+        } catch {
+            setUserData(null);
+            setUserStatus('error');
         }
-    }
-
-    // Function to Fetch User's Applied Applications
-    const fetchUserApplications = async () => {
+    }, [backendUrl, getToken]);
+    const fetchUserApplications = useCallback(async () => {
         try {
+            const token = await getToken();
+            if (!token) return;
+            const { data } = await axios.get(backendUrl + '/api/users/applications', { headers: { Authorization: 'Bearer ' + token } });
+            if (data.success) setUserApplications(data.applications.filter(item => item.jobId && item.companyId));
+        } catch (error) { toast.error(errorMessage(error, 'Unable to load applications.')); }
+    }, [backendUrl, getToken]);
 
-            const token = await getToken()
-
-            const { data } = await axios.get(backendUrl + '/api/users/applications',
-                { headers: { Authorization: `Bearer ${token}` } }
-            )
-            if (data.success) {
-                setUserApplications(data.applications)
-            } else {
-                toast.error(data.message)
-            }
-
-        } catch (error) {
-            toast.error(error.message)
-        }
-    }
-
-    // Retrive Company Token From LocalStorage
+    useEffect(() => { fetchJobs(); }, [fetchJobs]);
+    useEffect(() => { fetchCompanyData(); }, [fetchCompanyData]);
     useEffect(() => {
-        fetchJobs()
+        if (!isLoaded) return;
+        if (user) { fetchUserData(); fetchUserApplications(); }
+        else { setUserData(null); setUserApplications([]); setUserStatus('signed-out'); }
+    }, [user?.id, isLoaded, fetchUserData, fetchUserApplications]);
 
-        const storedCompanyToken = localStorage.getItem('companyToken')
-
-        if (storedCompanyToken) {
-            setCompanyToken(storedCompanyToken)
-        }
-
-    }, [])
-
-    // Fetch Company Data if Company Token is Available
-    useEffect(() => {
-        if (companyToken) {
-            fetchCompanyData()
-        }
-    }, [companyToken])
-
-    // Fetch User's Applications & Data if User is Logged In
-    useEffect(() => {
-        if (user) {
-            fetchUserData()
-            fetchUserApplications()
-        }
-    }, [user])
-
-    const value = {
-        setSearchFilter, searchFilter,
-        isSearched, setIsSearched,
-        jobs, setJobs,
-        showRecruiterLogin, setShowRecruiterLogin,
-        companyToken, setCompanyToken,
-        companyData, setCompanyData,
-        backendUrl,
-        userData, setUserData,
-        userApplications, setUserApplications,
-        fetchUserData,
-        fetchUserApplications,
-
-    }
-
-    return (<AppContext.Provider value={value}>
-        {props.children}
-    </AppContext.Provider>)
-
+    return <AppContext.Provider value={{
+        searchFilter, setSearchFilter, isSearched, setIsSearched, jobs, setJobs, jobsStatus, fetchJobs,
+        showRecruiterLogin, setShowRecruiterLogin, companyToken, setCompanyToken, companyData, setCompanyData,
+        backendUrl, userData, setUserData, userApplications, setUserApplications, userStatus, fetchUserData, fetchUserApplications
+    }}>{children}</AppContext.Provider>;
 }

@@ -4,6 +4,7 @@ import { AppContext } from '../context/AppContext'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
+import { errorMessage } from '../utils/jobs'
 
 const RecruiterLogin = () => {
 
@@ -20,6 +21,7 @@ const RecruiterLogin = () => {
 
     const { setShowRecruiterLogin, backendUrl, setCompanyToken, setCompanyData } = useContext(AppContext)
 
+    const [submitting, setSubmitting] = useState(false)
     const onSubmitHandler = async (e) => {
         e.preventDefault()
 
@@ -27,6 +29,8 @@ const RecruiterLogin = () => {
             return setIsTextDataSubmited(true)
         }
 
+        if (state === 'Sign Up' && (!image || image.size > 3 * 1024 * 1024)) return toast.error('Select a logo under 3 MB.')
+        setSubmitting(true)
         try {
 
             if (state === "Login") {
@@ -66,8 +70,8 @@ const RecruiterLogin = () => {
             }
 
         } catch (error) {
-            toast.error(error.message)
-        }
+            toast.error(errorMessage(error, 'Recruiter service unavailable.'))
+        } finally { setSubmitting(false) }
 
     }
 
@@ -80,7 +84,7 @@ const RecruiterLogin = () => {
     }, [])
 
     return (
-        <div className='absolute top-0 left-0 right-0 bottom-0 z-10 backdrop-blur-sm bg-black/30 flex justify-center items-center'>
+        <div className='fixed inset-0 z-10 backdrop-blur-sm bg-black/30 flex justify-center items-center'>
             <form onSubmit={onSubmitHandler} className='relative bg-white p-10 rounded-xl text-slate-500'>
                 <h1 className='text-center text-2xl text-neutral-700 font-medium'>Recruiter {state}</h1>
                 <p className='text-sm'>Welcome back! Please sign in to continue </p>
@@ -90,7 +94,7 @@ const RecruiterLogin = () => {
                         <div className='flex items-center gap-4 my-10'>
                             <label htmlFor="image">
                                 <img className='w-16 rounded-full' src={image ? URL.createObjectURL(image) : assets.upload_area} alt="" />
-                                <input onChange={e => setImage(e.target.files[0])} type="file" id='image' hidden />
+                                <input onChange={e => setImage(e.target.files[0])} type="file" accept='image/jpeg,image/png,image/webp' id='image' hidden />
                             </label>
                             <p>Upload Company <br /> logo</p>
                         </div>
@@ -118,16 +122,16 @@ const RecruiterLogin = () => {
 
                     </>}
 
-                {state === "Login" && <p className='text-sm text-blue-600 mt-4 cursor-pointer'>Forgot password?</p>}
+                
 
-                <button type='submit' className='bg-blue-600 w-full text-white py-2 rounded-full mt-4'>
-                    {state === 'Login' ? 'login' : isTextDataSubmited ? 'create account' : 'next'}
+                <button disabled={submitting} type='submit' className='bg-blue-600 w-full text-white py-2 rounded-full mt-4'>
+                    {submitting ? 'Please wait…' : state === 'Login' ? 'login' : isTextDataSubmited ? 'create account' : 'next'}
                 </button>
 
                 {
                     state === 'Login'
                         ? <p className='mt-5 text-center'>Don't have an account? <span className='text-blue-600 cursor-pointer' onClick={() => setState("Sign Up")}>Sign Up</span></p>
-                        : <p className='mt-5 text-center'>Already have an account? <span className='text-blue-600 cursor-pointer' onClick={() => setState("Login")}>Login</span></p>
+                        : <p className='mt-5 text-center'>Already have an account? <span className='text-blue-600 cursor-pointer' onClick={() => { setState("Login"); setIsTextDataSubmited(false) }}>Login</span></p>
                 }
 
                 <img onClick={e => setShowRecruiterLogin(false)} className='absolute top-5 right-5 cursor-pointer' src={assets.cross_icon} alt="" />

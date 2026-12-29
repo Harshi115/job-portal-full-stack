@@ -10,9 +10,11 @@ const ViewApplications = () => {
   const { backendUrl, companyToken } = useContext(AppContext)
 
   const [applicants, setApplicants] = useState(false)
+  const [loadError, setLoadError] = useState(false)
 
   // Function to fetch company Job Applications data 
   const fetchCompanyJobApplications = async () => {
+    setLoadError(false)
 
     try {
 
@@ -23,11 +25,11 @@ const ViewApplications = () => {
       if (data.success) {
         setApplicants(data.applications.reverse())
       } else {
-        toast.error(data.message)
+        setLoadError(true); toast.error(data.message)
       }
 
     } catch (error) {
-      toast.error(error.message)
+      setLoadError(true); toast.error(error.response?.data?.message || 'Unable to load applicants.')
     }
 
   }
@@ -58,13 +60,14 @@ const ViewApplications = () => {
     }
   }, [companyToken])
 
+  if (loadError) return <div className="p-6"><p role="alert">Unable to load applicants.</p><button className="text-blue-700 underline" onClick={fetchCompanyJobApplications}>Retry</button></div>
   return applicants ? applicants.length === 0 ? (
     <div className='flex items-center justify-center h-[70vh]'>
       <p className='text-xl sm:text-2xl'>No Applications Available</p>
     </div>
   ) : (
     <div className='container mx-auto p-4'>
-      <div>
+      <div className='overflow-x-auto'>
         <table className='w-full max-w-4xl bg-white border border-gray-200 max-sm:text-sm'>
           <thead>
             <tr className='border-b'>
@@ -87,11 +90,11 @@ const ViewApplications = () => {
                 <td className='py-2 px-4 border-b max-sm:hidden'>{applicant.jobId.title}</td>
                 <td className='py-2 px-4 border-b max-sm:hidden'>{applicant.jobId.location}</td>
                 <td className='py-2 px-4 border-b'>
-                  <a href={applicant.userId.resume} target='_blank'
+                  {applicant.userId.resume ? <a href={applicant.userId.resume} target='_blank' rel='noreferrer'
                     className='bg-blue-50 text-blue-400 px-3 py-1 rounded inline-flex gap-2 items-center'
                   >
                     Resume <img src={assets.resume_download_icon} alt="" />
-                  </a>
+                  </a> : <span>No résumé</span>}
                 </td>
                 <td className='py-2 px-4 border-b relative'>
                   {applicant.status === "Pending"
