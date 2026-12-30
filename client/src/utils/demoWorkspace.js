@@ -79,7 +79,7 @@ export function saveJob(state,input,id) {
   fields.skills=String(input.skills).split(',').map(x=>x.trim()).filter(Boolean).slice(0,10);
   if(!fields.skills.length) return state;
   if(id) return {...state,jobs:state.jobs.map(j=>j.id===id?{...j,...fields}:j)};
-  return {...state,jobs:[{...fields,visible:true,id:newId('job'),createdAt:Date.now()},...state.jobs]};
+  return {...state,jobs:[{...fields,visible:input.publish!==false,id:newId('job'),createdAt:Date.now()},...state.jobs]};
 }
 export function selectJobs(state,filters={}) {
   const {query='',location='',category='',mode='',level='',type='',tab='discover',sort='recent'}=filters;
@@ -88,4 +88,15 @@ export function selectJobs(state,filters={}) {
     && (!q||[j.title,j.company,j.description,j.category,...j.skills].some(x=>String(x).toLowerCase().includes(q)))
     && (!location||j.location===location)&&(!category||j.category===category)&&(!mode||j.mode===mode)&&(!level||j.level===level)&&(!type||j.type===type));
   return matches.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='company'?a.company.localeCompare(b.company):(b.createdAt||0)-(a.createdAt||0));
+}
+
+export function saveDemoPlanner(state,id,note,followUpDate){
+ const a=state.applications.find(a=>a.id===id);
+ if(!a?.own||typeof note!=='string'||note.length>1000)return state;
+ if(followUpDate){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(followUpDate))return state;
+  const d=new Date(followUpDate+'T00:00:00Z');
+  if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==followUpDate)return state;
+ }
+ return {...state,applications:state.applications.map(x=>x.id===id?{...x,candidateNote:note.trim(),followUpDate:followUpDate||null}:x)};
 }

@@ -12,7 +12,8 @@ A responsive job portal for discovering openings, submitting applications, manag
 
 - Job search with category, location, remote/hybrid/on-site and employment filters, sorting, paginated listings and job details.
 - Persistent candidate profiles, saved roles, optional cover messages, withdrawal and application timelines in the live MERN portal.
-- Recruiter job editing, skills and workplace fields, application search and detailed status management.
+- Recruiter job editing, unpublished drafts, skills/workplace fields, application search, status management, and company-scoped analytics with 7/30/90-day windows.
+- Private candidate follow-up dates and notes (never available to recruiters), shortlist comparisons, and transparent profile skill overlap (not an ATS or hiring prediction).
 - Job seeker authentication with Clerk and a personal application history.
 - PDF résumé uploads (3 MB limit), authenticated Cloudinary delivery for newly uploaded résumés.
 - Recruiter registration, login, job posting, visibility management and application review.

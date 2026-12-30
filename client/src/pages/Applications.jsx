@@ -8,6 +8,7 @@ import { useAuth, useUser, useClerk } from '@clerk/clerk-react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import Loading from '../components/Loading'
+import ApplicationPlanner from '../components/ApplicationPlanner'
 
 const Applications = () => {
 
@@ -115,7 +116,7 @@ const Applications = () => {
                   <img className='w-8 h-8' src={job.companyId.image} alt="" />
                   {job.companyId.name}
                 </td>
-                <td className='py-2 px-4 border-b'>{job.jobId.title}</td>
+                <td className='py-2 px-4 border-b'>{job.jobId.title}{job.followUpDate&&<small className='portal-follow-up'>Follow-up: {job.followUpDate}</small>}</td>
                 <td className='py-2 px-4 border-b max-sm:hidden'>{job.jobId.location}</td>
                 <td className='py-2 px-4 border-b max-sm:hidden'>{moment(job.date).format('ll')}</td>
                 <td className='py-2 px-4 border-b'>
@@ -129,7 +130,7 @@ const Applications = () => {
           </tbody>
         </table></div>
       </div>
-      {selected&&<div className='portal-modal-backdrop' onClick={e=>e.target===e.currentTarget&&setSelected(null)}><section className='portal-modal' role='dialog' aria-modal='true' aria-label='Application timeline'><button className='portal-close' aria-label='Close timeline' onClick={()=>setSelected(null)}>×</button><h2 className='text-xl font-semibold'>{selected.jobId.title}</h2><p>{selected.companyId.name}</p><h3 className='mt-5 font-semibold'>Application timeline</h3><ol className='portal-timeline'>{(selected.history?.length?selected.history:[{status:selected.status,date:selected.date}]).map((entry,i)=><li key={i}><strong>{entry.status}</strong><small>{new Date(entry.date).toLocaleString()}</small></li>)}</ol>{selected.coverMessage&&<><h3 className='mt-5 font-semibold'>Your cover message</h3><p className='whitespace-pre-wrap'>{selected.coverMessage}</p></>}</section></div>}
+      {selected&&<div className='portal-modal-backdrop' onClick={e=>e.target===e.currentTarget&&setSelected(null)}><section className='portal-modal' role='dialog' aria-modal='true' aria-label='Application timeline'><button className='portal-close' aria-label='Close timeline' onClick={()=>setSelected(null)}>×</button><h2 className='text-xl font-semibold'>{selected.jobId.title}</h2><p>{selected.companyId.name}</p><h3 className='mt-5 font-semibold'>Application timeline</h3><ol className='portal-timeline'>{(selected.history?.length?selected.history:[{status:selected.status,date:selected.date}]).map((entry,i)=><li key={i}><strong>{entry.status}</strong><small>{new Date(entry.date).toLocaleString()}</small></li>)}</ol>{selected.coverMessage&&<><h3 className='mt-5 font-semibold'>Your cover message</h3><p className='whitespace-pre-wrap'>{selected.coverMessage}</p></>}<ApplicationPlanner key={selected._id} application={selected} backendUrl={backendUrl} getToken={getToken} onSaved={async planner=>{setSelected(prev=>prev?{...prev,...planner}:prev);await fetchUserApplications();}}/></section></div>}
       <Footer />
     </>
   ) : <Loading />
