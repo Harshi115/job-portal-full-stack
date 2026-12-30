@@ -1,5 +1,5 @@
 import express from 'express'
-import { ChangeJobApplicationsStatus, changeVisiblity, getCompanyData, getCompanyJobApplicants, getCompanyPostedJobs, loginCompany, postJob, registerCompany, updateJob } from '../controllers/companyController.js'
+import { ChangeJobApplicationsStatus, changeVisiblity, getCompanyData, getCompanyJobApplicants, getCompanyPostedJobs, loginCompany, postJob, registerCompany, updateJob, getCompanyAnalytics } from '../controllers/companyController.js'
 import upload from '../config/multer.js'
 import { protectCompany } from '../middleware/authMiddleware.js'
 
@@ -30,5 +30,6 @@ router.post('/change-status', protectCompany, ChangeJobApplicationsStatus)
 router.post('/change-visiblity', protectCompany, changeVisiblity)
 
 router.patch('/jobs/:id', protectCompany, updateJob)
+router.get('/analytics', protectCompany, getCompanyAnalytics)
 
 export default router

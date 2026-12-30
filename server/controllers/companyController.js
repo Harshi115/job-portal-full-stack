@@ -114,11 +114,13 @@ export const postJob = async (req, res) => {
 
         const {fields,error}=normalizeListing(req.body);
         if(error)return res.status(400).json({success:false,message:error});
-        const newJob=new Job({...fields,companyId,date:Date.now()});
+        if(req.body.publish!==undefined && typeof req.body.publish!=='boolean')return res.status(400).json({success:false,message:'Choose whether to publish or save a draft.'});
+        const visible=req.body.publish!==false;
+        const newJob=new Job({...fields,companyId,date:Date.now(),visible});
 
         await newJob.save()
 
-        res.json({ success: true, newJob, message: "Job posted" })
+        res.json({ success: true, newJob, message: visible ? "Job posted" : "Draft saved" })
 
     } catch (error) {
 
@@ -137,6 +139,7 @@ export const getCompanyJobApplicants = async (req, res) => {
 
         // Find job applications for the user and populate related data
         const applications = await JobApplication.find({ companyId })
+            .select('-candidateNote -followUpDate')
             .populate('userId', 'name image resume headline skills +resumePublicId')
             .populate('jobId', 'title location category level salary mode employmentType skills')
             .exec()
@@ -219,3 +222,21 @@ export const updateJob = async (req,res)=>{
   return res.json({success:true,job,message:'Listing updated.'});
  }catch(error){return res.status(error.name==='CastError'?400:500).json({success:false,message:'Unable to edit job.'});}
 };
+
+// Aggregate only this recruiter's listings and applications; no applicant details leave this endpoint.
+export async function getCompanyAnalytics(req,res){
+ try{
+  const days=Number(req.query.days??30);
+  if(![7,30,90].includes(days))return res.status(400).json({success:false,message:'Choose 7, 30 or 90 days.'});
+  const companyId=req.company._id;
+  const since=Date.now()-days*86400000;
+  const [jobs,rows]=await Promise.all([
+   Job.find({companyId}).select('title visible date').lean(),
+   JobApplication.aggregate([{$match:{companyId,date:{$gte:since}}},{$group:{_id:{jobId:'$jobId',status:'$status'},count:{$sum:1}}}])
+  ]);
+  const stages=Object.fromEntries([...APPLICATION_STAGES,'Withdrawn'].map(s=>[s,0]));
+  const byJob=new Map(jobs.map(job=>[String(job._id),{id:String(job._id),title:job.title,visible:job.visible,count:0}]));
+  for(const row of rows){if(Object.hasOwn(stages,row._id.status))stages[row._id.status]+=row.count;const job=byJob.get(String(row._id.jobId));if(job)job.count+=row.count;}
+  return res.json({success:true,days,stages,listings:{total:jobs.length,published:jobs.filter(j=>j.visible).length},byJob:[...byJob.values()].sort((a,b)=>b.count-a.count||a.title.localeCompare(b.title,'en'))});
+ }catch{return res.status(500).json({success:false,message:'Unable to load recruiter analytics.'});}
+}

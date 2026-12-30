@@ -46,6 +46,7 @@ export async function applyForJob(req, res) {
 export async function getUserJobApplications(req, res) {
     try {
         const applications = await JobApplication.find({ userId: req.auth.userId })
+            .select('+candidateNote +followUpDate')
             .populate('companyId', 'name image')
             .populate('jobId', 'title description location category level salary mode employmentType skills visible')
             .sort({ date: -1 });
@@ -108,4 +109,21 @@ export async function withdrawApplication(req,res){
   if(!app)return res.status(404).json({success:false,message:'Application unavailable or already finalized.'});
   return res.json({success:true,message:'Application withdrawn.'});
  }catch(error){return res.status(error.name==='CastError'?400:500).json({success:false,message:'Unable to withdraw application.'});}
+}
+
+// Private planning data is never included in recruiter queries.
+export async function updateApplicationPlanner(req,res){
+ try{
+  const {note,followUpDate}=req.body;
+  if(typeof note!=='string'||note.trim().length>1000)return res.status(400).json({success:false,message:'Keep your private note under 1,000 characters.'});
+  if(followUpDate!==null){
+   if(typeof followUpDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(followUpDate))return res.status(400).json({success:false,message:'Choose a valid date.'});
+   const date=new Date(followUpDate+'T00:00:00Z');
+   if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==followUpDate)return res.status(400).json({success:false,message:'Choose a valid date.'});
+  }
+  const fields={candidateNote:note.trim(),followUpDate};
+  const result=await JobApplication.updateOne({_id:req.params.id,userId:req.auth.userId},{$set:fields},{runValidators:true});
+  if(!result.matchedCount)return res.status(404).json({success:false,message:'Application not found.'});
+  return res.json({success:true,planner:fields});
+ }catch(error){return res.status(error.name==='CastError'?400:500).json({success:false,message:'Unable to update your planner.'});}
 }

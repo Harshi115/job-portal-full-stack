@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialWorkspace, readWorkspace, STORAGE_KEY, selectJobs, toggleSaved, applyForJob, updateApplication, saveJob, toggleVisibility } from '../src/utils/demoWorkspace.js';
+import { initialWorkspace, readWorkspace, STORAGE_KEY, selectJobs, toggleSaved, applyForJob, updateApplication, saveJob, toggleVisibility, saveDemoPlanner } from '../src/utils/demoWorkspace.js';
 test('candidate discovers, filters and saves sample jobs',()=>{
  let s=initialWorkspace();
  assert.equal(selectJobs(s,{mode:'Remote',query:'React'})[0].id,'fullstack');
@@ -30,4 +30,14 @@ test('local persistence retains shared workspace and protects malformed data',()
  const s=applyForJob(toggleSaved(initialWorkspace(),'backend'),'backend','Test');
  assert.deepEqual(readWorkspace({getItem:k=>k===STORAGE_KEY?JSON.stringify(s):null}),s);
  assert.deepEqual(readWorkspace({getItem:()=>'{bad'}),initialWorkspace());
+});
+
+test('sample planner is owned by the candidate and draft postings stay hidden',()=>{
+ let s=initialWorkspace();
+ assert.equal(saveDemoPlanner(s,'sample-1','Not mine','2027-01-01'),s);
+ s=applyForJob(s,'frontend','Practice');const id=s.applications.find(a=>a.own).id;
+ s=saveDemoPlanner(s,id,'Prepare questions','2027-01-01');
+ assert.equal(s.applications.find(a=>a.id===id).candidateNote,'Prepare questions');
+ const draft={title:'Draft QA',company:'Orbit Foundry',category:'Programming',location:'Remote',mode:'Remote',level:'Entry level',type:'Full-time',salary:'₹6–9 LPA',description:'Test software',skills:'Testing',publish:false};
+ s=saveJob(s,draft);assert.equal(s.jobs[0].visible,false);assert.equal(selectJobs(s,{query:'Draft QA'}).length,0);
 });

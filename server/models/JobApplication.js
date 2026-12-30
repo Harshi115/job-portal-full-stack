@@ -6,6 +6,8 @@ const JobApplicationSchema = new mongoose.Schema({
     jobId: { type: mongoose.Schema.Types.ObjectId, ref: 'Job', required: true },
     status: { type: String, enum: ['Pending','In review','Interview','Accepted','Rejected','Withdrawn'], default: 'Pending' },
     coverMessage: { type: String, default: '', maxlength: 1500 },
+    candidateNote: { type: String, default: '', maxlength: 1000, select: false },
+    followUpDate: { type: String, default: null, select: false },
     history: { type: [{status:String,date:Number,_id:false}], default: [] },
     date: { type: Number, required: true }
 })
