@@ -1,5 +1,5 @@
 import express from 'express'
-import { applyForJob, getUserData, getUserJobApplications, updateUserResume } from '../controllers/userController.js'
+import { applyForJob, getUserData, getUserJobApplications, updateUserResume, getSavedJobs, setSavedJob, updateCandidateProfile, withdrawApplication } from '../controllers/userController.js'
 import upload from '../config/multer.js'
 
 
@@ -19,5 +19,10 @@ router.get('/applications', getUserJobApplications)
 
 // Update user profile (resume)
 router.post('/update-resume', upload.single('resume'), updateUserResume)
+
+router.get('/saved-jobs', getSavedJobs)
+router.put('/saved-jobs', setSavedJob)
+router.patch('/profile', updateCandidateProfile)
+router.post('/applications/:id/withdraw', withdrawApplication)
 
 export default router;

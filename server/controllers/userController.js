@@ -27,13 +27,14 @@ export async function getUserData(req, res) {
 export async function applyForJob(req, res) {
     try {
         const userId = req.auth.userId;
-        const { jobId } = req.body;
+        const { jobId, coverMessage = '' } = req.body;
+        if (typeof coverMessage !== 'string' || coverMessage.trim().length > 1500) return res.status(400).json({success:false,message:'Cover message must be 1,500 characters or fewer.'});
         const user = await findOrCreateUser(userId);
         if (!user?.resume) return res.status(400).json({ success: false, message: 'Upload a résumé before applying.' });
         const job = await Job.findOne({ _id: jobId, visible: true });
         if (!job) return res.status(404).json({ success: false, message: 'Job not found.' });
         const result = await JobApplication.updateOne({ userId, jobId }, {
-            $setOnInsert: { companyId: job.companyId, date: Date.now(), status: 'Pending' }
+            $setOnInsert: { companyId: job.companyId, date: Date.now(), status: 'Pending', coverMessage: coverMessage.trim(), history: [{status:'Pending',date:Date.now()}] }
         }, { upsert: true, runValidators: true });
         if (result.upsertedCount === 0) return res.status(409).json({ success: false, message: 'Already applied.' });
         res.status(201).json({ success: true, message: 'Applied successfully.' });
@@ -46,7 +47,7 @@ export async function getUserJobApplications(req, res) {
     try {
         const applications = await JobApplication.find({ userId: req.auth.userId })
             .populate('companyId', 'name image')
-            .populate('jobId', 'title description location category level salary')
+            .populate('jobId', 'title description location category level salary mode employmentType skills visible')
             .sort({ date: -1 });
         res.json({ success: true, applications: applications.filter(item => item.companyId && item.jobId) });
     } catch {
@@ -67,4 +68,44 @@ export async function updateUserResume(req, res) {
     } catch {
         res.status(500).json({ success: false, message: 'Unable to update résumé.' });
     }
+}
+
+// Shortlist records are owned by the signed-in account, not by a browser session.
+export async function getSavedJobs(req,res){
+ try{
+  const user=await findOrCreateUser(req.auth.userId);
+  if(!user)return res.status(404).json({success:false,message:'Profile not ready.'});
+  await user.populate({path:'savedJobs',match:{visible:true},populate:{path:'companyId',select:'name image'}});
+  return res.json({success:true,jobs:(user.savedJobs||[]).filter(j=>j.companyId)});
+ }catch{return res.status(500).json({success:false,message:'Unable to load your shortlist.'});}
+}
+export async function setSavedJob(req,res){
+ try{
+  const {jobId,saved}=req.body;
+  if(typeof jobId!=='string'||typeof saved!=='boolean')return res.status(400).json({success:false,message:'Choose a valid job and save state.'});
+  const user=await findOrCreateUser(req.auth.userId);
+  if(!user)return res.status(404).json({success:false,message:'Profile not ready.'});
+  if(saved && !await Job.exists({_id:jobId,visible:true}))return res.status(404).json({success:false,message:'Job not found.'});
+  const updated=await User.updateOne({_id:req.auth.userId},saved?{$addToSet:{savedJobs:jobId}}:{$pull:{savedJobs:jobId}});
+  if(!updated.matchedCount)return res.status(404).json({success:false,message:'Profile not ready.'});
+  return res.json({success:true,saved});
+ }catch(error){return res.status(error.name==='CastError'?400:500).json({success:false,message:'Unable to update your shortlist.'});}
+}
+export async function updateCandidateProfile(req,res){
+ try{
+  const {headline='',skills=[]}=req.body;
+  if(typeof headline!=='string'||headline.trim().length>120||!Array.isArray(skills)||skills.length>20||skills.some(s=>typeof s!=='string'||s.trim().length>50))return res.status(400).json({success:false,message:'Enter a headline and up to 20 skills.'});
+  const user=await findOrCreateUser(req.auth.userId);
+  if(!user)return res.status(404).json({success:false,message:'Profile not ready.'});
+  user.headline=headline.trim();user.skills=[...new Set(skills.map(s=>s.trim()).filter(Boolean))];await user.save();
+  return res.json({success:true,user:resumeDelivery(user)});
+ }catch{return res.status(500).json({success:false,message:'Unable to update your profile.'});}
+}
+export async function withdrawApplication(req,res){
+ try{
+  const id=req.params.id;
+  const app=await JobApplication.findOneAndUpdate({_id:id,userId:req.auth.userId,status:{$in:['Pending','In review','Interview']}},{$set:{status:'Withdrawn'},$push:{history:{status:'Withdrawn',date:Date.now()}}},{new:true,runValidators:true});
+  if(!app)return res.status(404).json({success:false,message:'Application unavailable or already finalized.'});
+  return res.json({success:true,message:'Application withdrawn.'});
+ }catch(error){return res.status(error.name==='CastError'?400:500).json({success:false,message:'Unable to withdraw application.'});}
 }

@@ -14,8 +14,8 @@ import { protectUser } from './middleware/authMiddleware.js';
 
 const app = express();
 app.disable('x-powered-by');
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'https://job-portal-full-stack-gute.vercel.app,http://localhost:5173').split(',').map(origin => origin.trim());
-app.use(cors({ origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)) }));
+const allowedOrigins = new Set([...(process.env.FRONTEND_ORIGIN || 'https://job-portal-full-stack-gute.vercel.app,http://localhost:5173').split(',').map(origin => origin.trim()), 'https://talentlane-harshita.vercel.app']);
+app.use(cors({ origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)) }));
 app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();

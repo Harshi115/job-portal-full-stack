@@ -1,17 +1,2 @@
-import { assets } from '../assets/assets'
-
-const Footer = () => {
-  return (
-    <div className='container px-4 2xl:px-20 mx-auto flex items-center justify-between gap-4 py-3 mt-20'>
-      <img width={160} src={assets.logo} alt="" />
-      <p className='flex-1 border-l border-gray-400 pl-4 text-sm text-gray-500 max-sm:hidden'>Job Portal · Portfolio project.</p>
-      <div className='flex gap-2.5'>
-        <img width={38} src={assets.facebook_icon} alt="" />
-        <img width={38} src={assets.twitter_icon} alt="" />
-        <img width={38} src={assets.instagram_icon} alt="" />
-      </div>
-    </div>
-  )
-}
-
-export default Footer
+import { Link } from 'react-router-dom';
+export default function Footer(){return <footer className="portal-footer"><Link className="portal-brand" to="/live"><span className="portal-logo" aria-hidden="true"><i/><i/><i/></span>Talent<span>Lane</span></Link><p>Job discovery and recruitment · Portfolio project</p><Link to="/demo">Practice demo →</Link></footer>}
