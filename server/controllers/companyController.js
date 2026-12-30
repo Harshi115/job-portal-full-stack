@@ -4,6 +4,7 @@ import { uploadFile, resumeDelivery } from '../utils/upload.js'
 import generateToken from "../utils/generateToken.js";
 import Job from "../models/Job.js";
 import JobApplication from "../models/JobApplication.js";
+import {normalizeListing,APPLICATION_STAGES} from "../utils/jobFields.js";
 
 // Register a new company
 export const registerCompany = async (req, res) => {
@@ -107,25 +108,13 @@ export const getCompanyData = async (req, res) => {
 // Post New Job
 export const postJob = async (req, res) => {
 
-    const { title, description, location, salary, level, category } = req.body
-
     const companyId = req.company._id
 
     try {
 
-        if (![title, description, location, level, category].every(value => typeof value === 'string' && value.trim()) || !Number.isFinite(Number(salary)) || Number(salary) <= 0) {
-            return res.status(400).json({ success: false, message: 'Complete all job fields and enter a positive salary.' });
-        }
-        const newJob = new Job({
-            title,
-            description,
-            location,
-            salary,
-            companyId,
-            date: Date.now(),
-            level,
-            category
-        })
+        const {fields,error}=normalizeListing(req.body);
+        if(error)return res.status(400).json({success:false,message:error});
+        const newJob=new Job({...fields,companyId,date:Date.now()});
 
         await newJob.save()
 
@@ -148,8 +137,8 @@ export const getCompanyJobApplicants = async (req, res) => {
 
         // Find job applications for the user and populate related data
         const applications = await JobApplication.find({ companyId })
-            .populate('userId', 'name image resume +resumePublicId')
-            .populate('jobId', 'title location category level salary')
+            .populate('userId', 'name image resume headline skills +resumePublicId')
+            .populate('jobId', 'title location category level salary mode employmentType skills')
             .exec()
 
         return res.json({ success: true, applications: applications.map(application => ({ ...application.toObject(), userId: resumeDelivery(application.userId) })) })
@@ -188,8 +177,8 @@ export const ChangeJobApplicationsStatus = async (req, res) => {
         const { id, status } = req.body
 
         // Find Job application and update status
-        if (!['Accepted', 'Rejected', 'Pending'].includes(status)) return res.status(400).json({ success: false, message: 'Invalid application status.' });
-        const updated = await JobApplication.findOneAndUpdate({ _id: id, companyId: req.company._id }, { status }, { new: true, runValidators: true });
+        if (!APPLICATION_STAGES.includes(status)) return res.status(400).json({ success: false, message: 'Invalid application status.' });
+        const updated = await JobApplication.findOneAndUpdate({ _id: id, companyId: req.company._id, status: { $ne: 'Withdrawn' } }, { $set: { status }, $push: { history: { status, date: Date.now() } } }, { new: true, runValidators: true });
         if (!updated) return res.status(404).json({ success: false, message: 'Application not found.' });
 
         res.json({ success: true, message: 'Status Changed' })
@@ -221,3 +210,12 @@ export const changeVisiblity = async (req, res) => {
         res.json({ success: false, message: "Unable to complete recruiter request." })
     }
 }
+export const updateJob = async (req,res)=>{
+ try{
+  const {fields,error}=normalizeListing(req.body);
+  if(error)return res.status(400).json({success:false,message:error});
+  const job=await Job.findOneAndUpdate({_id:req.params.id,companyId:req.company._id},{$set:fields},{new:true,runValidators:true});
+  if(!job)return res.status(404).json({success:false,message:'Job not found.'});
+  return res.json({success:true,job,message:'Listing updated.'});
+ }catch(error){return res.status(error.name==='CastError'?400:500).json({success:false,message:'Unable to edit job.'});}
+};

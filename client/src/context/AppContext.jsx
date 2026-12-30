@@ -21,6 +21,8 @@ export function AppContextProvider({ children }) {
     const [userData, setUserData] = useState(null);
     const [userApplications, setUserApplications] = useState([]);
     const [userStatus, setUserStatus] = useState('loading');
+    const [savedJobs, setSavedJobs] = useState([]);
+    const [savedStatus, setSavedStatus] = useState('loading');
 
     const fetchJobs = useCallback(async () => {
         setJobsStatus('loading');
@@ -71,17 +73,35 @@ export function AppContextProvider({ children }) {
         } catch (error) { toast.error(errorMessage(error, 'Unable to load applications.')); }
     }, [backendUrl, getToken]);
 
+    const fetchSavedJobs = useCallback(async () => {
+        setSavedStatus('loading');
+        try {
+            const token=await getToken();
+            if(!token){setSavedJobs([]);setSavedStatus('signed-out');return;}
+            const {data}=await axios.get(backendUrl+'/api/users/saved-jobs',{headers:{Authorization:'Bearer '+token}});
+            if(!data.success)throw new Error(data.message);
+            setSavedJobs(data.jobs||[]);setSavedStatus('ready');
+        }catch{setSavedStatus('error');}
+    },[backendUrl,getToken]);
+    const toggleSavedJob = useCallback(async (job,saved) => {
+        const token=await getToken();
+        if(!token)throw new Error('Sign in to save jobs.');
+        const {data}=await axios.put(backendUrl+'/api/users/saved-jobs',{jobId:job._id,saved},{headers:{Authorization:'Bearer '+token}});
+        if(!data.success)throw new Error(data.message);
+        setSavedJobs(prev=>saved?[...prev.filter(j=>j._id!==job._id),job]:prev.filter(j=>j._id!==job._id));
+    },[backendUrl,getToken]);
+
     useEffect(() => { fetchJobs(); }, [fetchJobs]);
     useEffect(() => { fetchCompanyData(); }, [fetchCompanyData]);
     useEffect(() => {
         if (!isLoaded) return;
-        if (user) { fetchUserData(); fetchUserApplications(); }
-        else { setUserData(null); setUserApplications([]); setUserStatus('signed-out'); }
-    }, [user?.id, isLoaded, fetchUserData, fetchUserApplications]);
+        if (user) { fetchUserData(); fetchUserApplications(); fetchSavedJobs(); }
+        else { setUserData(null); setUserApplications([]); setUserStatus('signed-out'); setSavedJobs([]);setSavedStatus('signed-out'); }
+    }, [user?.id, isLoaded, fetchUserData, fetchUserApplications, fetchSavedJobs]);
 
     return <AppContext.Provider value={{
         searchFilter, setSearchFilter, isSearched, setIsSearched, jobs, setJobs, jobsStatus, fetchJobs,
         showRecruiterLogin, setShowRecruiterLogin, companyToken, setCompanyToken, companyData, setCompanyData,
-        backendUrl, userData, setUserData, userApplications, setUserApplications, userStatus, fetchUserData, fetchUserApplications
+        backendUrl, userData, setUserData, userApplications, setUserApplications, userStatus, fetchUserData, fetchUserApplications, savedJobs, savedStatus, fetchSavedJobs, toggleSavedJob
     }}>{children}</AppContext.Provider>;
 }

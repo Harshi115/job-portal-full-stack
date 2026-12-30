@@ -1,111 +1,17 @@
-import { useContext, useEffect, useState } from 'react'
-import moment from 'moment'
-import { useNavigate } from 'react-router-dom'
-import { AppContext } from '../context/AppContext'
-import axios from 'axios'
-import { toast } from 'react-toastify'
-import Loading from '../components/Loading'
-
-const ManageJobs = () => {
-
-  const navigate = useNavigate()
-
-  const [jobs, setJobs] = useState(false)
-  const [loadError, setLoadError] = useState(false)
-
-  const { backendUrl, companyToken } = useContext(AppContext)
-
-  // Function to fetch company Job Applications data 
-  const fetchCompanyJobs = async () => {
-    setLoadError(false)
-
-    try {
-
-      const { data } = await axios.get(backendUrl + '/api/company/list-jobs',
-        { headers: { token: companyToken } }
-      )
-
-      if (data.success) {
-        setJobs(data.jobsData.reverse())
-      } else {
-        setLoadError(true); toast.error(data.message)
-      }
-
-    } catch (error) {
-      setLoadError(true); toast.error(error.response?.data?.message || 'Unable to load jobs.')
-    }
-
-  }
-
-  // Function to change Job Visibility 
-  const changeJobVisiblity = async (id) => {
-
-    try {
-
-      const { data } = await axios.post(backendUrl + '/api/company/change-visiblity',
-        { id },
-        { headers: { token: companyToken } }
-      )
-
-      if (data.success) {
-        toast.success(data.message)
-        fetchCompanyJobs()
-      } else {
-        toast.error(data.message)
-      }
-
-    } catch (error) {
-      toast.error(error.message)
-    }
-
-  }
-
-  useEffect(() => {
-    if (companyToken) {
-      fetchCompanyJobs()
-    }
-  }, [companyToken])
-
-  if (loadError) return <div className="p-6"><p role="alert">Unable to load your jobs.</p><button className="text-blue-700 underline" onClick={fetchCompanyJobs}>Retry</button></div>
-  return jobs ? jobs.length === 0 ? (
-    <div className='flex items-center justify-center h-[70vh]'>
-      <p className='text-xl sm:text-2xl'>No Jobs Available or posted</p>
-    </div>
-  ) : (
-    <div className='container p-4 max-w-5xl'>
-      <div className='overflow-x-auto'>
-        <table className='min-w-full bg-white border border-gray-200 max-sm:text-sm'>
-          <thead>
-            <tr>
-              <th className='py-2 px-4 border-b text-left max-sm:hidden'>#</th>
-              <th className='py-2 px-4 border-b text-left'>Job Title</th>
-              <th className='py-2 px-4 border-b text-left max-sm:hidden'>Date</th>
-              <th className='py-2 px-4 border-b text-left max-sm:hidden'>Location</th>
-              <th className='py-2 px-4 border-b text-center'>Applicants</th>
-              <th className='py-2 px-4 border-b text-left'>Visible</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.map((job, index) => (
-              <tr key={index} className='text-gray-700'>
-                <td className='py-2 px-4 border-b max-sm:hidden'>{index + 1}</td>
-                <td className='py-2 px-4 border-b' >{job.title}</td>
-                <td className='py-2 px-4 border-b max-sm:hidden' >{moment(job.date).format('ll')}</td>
-                <td className='py-2 px-4 border-b max-sm:hidden' >{job.location}</td>
-                <td className='py-2 px-4 border-b text-center' >{job.applicants}</td>
-                <td className='py-2 px-4 border-b' >
-                  <input onChange={() => changeJobVisiblity(job._id)} className='scale-125 ml-4' type="checkbox" checked={job.visible} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className='mt-4 flex justify-end'>
-        <button onClick={() => navigate('/dashboard/add-job')} className='bg-black text-white py-2 px-4 rounded'>Add new job</button>
-      </div>
-    </div>
-  ) : <Loading />
+import {useContext,useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import axios from 'axios';
+import {toast} from 'react-toastify';
+import {AppContext} from '../context/AppContext';
+import {errorMessage} from '../utils/jobs';
+export default function ManageJobs(){
+ const {backendUrl,companyToken,fetchJobs}=useContext(AppContext);
+ const [jobs,setJobs]=useState([]),[status,setStatus]=useState('loading'),[query,setQuery]=useState(''),[visibility,setVisibility]=useState(''),[busy,setBusy]=useState(null);
+ async function load(){setStatus('loading');try{const {data}=await axios.get(backendUrl+'/api/company/list-jobs',{headers:{token:companyToken}});if(!data.success)throw new Error(data.message);setJobs([...data.jobsData].sort((a,b)=>b.date-a.date));setStatus('ready');}catch{setStatus('error');}}
+ useEffect(()=>{if(companyToken)load();},[companyToken]);
+ async function toggle(j){setBusy(j._id);try{const {data}=await axios.post(backendUrl+'/api/company/change-visiblity',{id:j._id},{headers:{token:companyToken}});if(!data.success)throw new Error(data.message);setJobs(rows=>rows.map(x=>x._id===j._id?{...x,visible:data.job.visible}:x));toast.success(data.message);fetchJobs();}catch(e){toast.error(errorMessage(e,'Unable to update listing'));}finally{setBusy(null);}}
+ const filtered=jobs.filter(j=>j.title.toLowerCase().includes(query.toLowerCase())&&(!visibility||(visibility==='open'?j.visible:!j.visible)));
+ return <div className="portal-recruiter-content"><div className="portal-section-heading"><div className="portal-page-head"><h1>Manage jobs</h1><p>Publish, update and manage your active listings.</p></div><Link to="/dashboard/add-job" className="portal-primary">+ Post a job</Link></div>
+ {status==='error'?<div className="portal-panel" role="alert">Unable to load listings. <button className="portal-outline" onClick={load}>Retry</button></div>:status==='loading'?<p role="status">Loading listings…</p>:<>
+ <div className="portal-stat-grid">{[['All listings',jobs.length],['Published',jobs.filter(j=>j.visible).length],['Closed',jobs.filter(j=>!j.visible).length],['Applications',jobs.reduce((n,j)=>n+(j.applicants||0),0)]].map(([label,n])=><div key={label} className="portal-panel"><small>{label}</small><h2>{n}</h2></div>)}</div><div className="portal-panel mt-5"><div className="portal-row"><label className="portal-field">Search listings<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by title"/></label><label className="portal-field">Visibility<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="">All jobs</option><option value="open">Published</option><option value="closed">Closed</option></select></label></div>{filtered.length?<div className="overflow-x-auto mt-4"><table className="portal-table"><thead><tr><th>Listing</th><th>Type</th><th>Applicants</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map(j=><tr key={j._id}><td><strong>{j.title}</strong><small>{j.location} · {j.mode||'On-site'}</small></td><td>{j.employmentType||'Full-time'}</td><td><Link className="portal-text" to={'/dashboard/view-applications?job='+j._id}>{j.applicants||0} →</Link></td><td><span className={'portal-status '+(j.visible?'good':'muted')}>{j.visible?'Published':'Closed'}</span></td><td><div className="portal-row"><Link className="portal-outline" to={'/dashboard/edit-job/'+j._id}>Edit</Link><button className="portal-outline" disabled={busy===j._id} onClick={()=>toggle(j)}>{j.visible?'Close':'Reopen'}</button></div></td></tr>)}</tbody></table></div>:<p className="mt-4">No listings match this view.</p>}</div></>}</div>
 }
-
-export default ManageJobs

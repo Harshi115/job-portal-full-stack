@@ -2,15 +2,17 @@
 
 A responsive job portal for discovering openings, submitting applications, managing résumés and recruiting candidates.
 
-- **Interactive portfolio demo (default landing page):** https://job-portal-full-stack-gute.vercel.app/
-- **Live MERN portal:** https://job-portal-full-stack-gute.vercel.app/live
-- **Direct demo URL:** https://job-portal-full-stack-gute.vercel.app/demo
+- **TalentLane:** https://talentlane-harshita.vercel.app/ (live when connected; clearly labelled demo when unavailable)
+- **Live MERN portal:** https://talentlane-harshita.vercel.app/live
+- **Direct demo URL:** https://talentlane-harshita.vercel.app/demo
 - **API:** https://job-portal-full-stack-theta.vercel.app/
 - **Database health:** https://job-portal-full-stack-theta.vercel.app/health
 
 ## Features
 
-- Search, category and location filters, paginated listings and job details.
+- Job search with category, location, remote/hybrid/on-site and employment filters, sorting, paginated listings and job details.
+- Persistent candidate profiles, saved roles, optional cover messages, withdrawal and application timelines in the live MERN portal.
+- Recruiter job editing, skills and workplace fields, application search and detailed status management.
 - Job seeker authentication with Clerk and a personal application history.
 - PDF résumé uploads (3 MB limit), authenticated Cloudinary delivery for newly uploaded résumés.
 - Recruiter registration, login, job posting, visibility management and application review.
@@ -19,7 +21,7 @@ A responsive job portal for discovering openings, submitting applications, manag
 
 ## Present the demo
 
-1. Open the home page. Search a role, save it, open details, use the sample cover message, and submit a practice application.
+1. Open the direct demo URL above. Search a role, save it, open details, use the sample cover message, and submit a practice application.
 2. Open My applications to see Submitted. Switch to Recruiter, view the application details and change its status to Interview.
 3. Switch back to Candidate and view the updated status.
 4. Switch to Recruiter, post a fictional role, then switch to Candidate and search for the new listing. Edit or close it from Manage jobs.
@@ -56,10 +58,10 @@ npm run dev
 | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Matching Clerk instance keys. |
 | `CLERK_WEBHOOK_SECRET` | Signing secret for `POST /webhooks`; subscribe to user.created, user.updated, user.deleted. |
 | `CLOUDINARY_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_SECRET_KEY` | Cloudinary account for uploads. Enable authenticated raw PDF delivery and check permissions. |
-| `FRONTEND_ORIGIN` | Comma-separated allowed frontend origins, without trailing slashes (defaults to the existing deployed frontend and localhost:5173). |
+| `FRONTEND_ORIGIN` | Comma-separated allowed frontend origins, without trailing slashes (defaults to the existing deployed frontend and localhost:5173; the verified TalentLane alias is also allowed). |
 | `SENTRY_DSN` | Optional error monitoring. |
 
-Client env: `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_BACKEND_URL` (API origin, no trailing path). The demo is the default entry point and does not initialize Clerk or the live API. The separate live route requires a Clerk key. Use matching production Clerk keys before enabling real users. Never commit credentials.
+Client env: `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_BACKEND_URL` (API origin, no trailing path). The home route checks backend health and opens the live portal when connected, otherwise showing the explicitly labelled local demo. The direct demo does not initialize Clerk or the live API. The live route requires a Clerk key. Use matching production Clerk keys before enabling real users. Never commit credentials.
 
 ## Deploy on Vercel
 

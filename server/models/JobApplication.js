@@ -4,7 +4,9 @@ const JobApplicationSchema = new mongoose.Schema({
     userId: { type: String, ref: 'User', required: true },
     companyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Company', required: true },
     jobId: { type: mongoose.Schema.Types.ObjectId, ref: 'Job', required: true },
-    status: { type: String, default: 'Pending' },
+    status: { type: String, enum: ['Pending','In review','Interview','Accepted','Rejected','Withdrawn'], default: 'Pending' },
+    coverMessage: { type: String, default: '', maxlength: 1500 },
+    history: { type: [{status:String,date:Number,_id:false}], default: [] },
     date: { type: Number, required: true }
 })
 

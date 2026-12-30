@@ -7,6 +7,8 @@ import RecruiterLogin from './components/RecruiterLogin'
 import { AppContext } from './context/AppContext'
 import Dashboard from './pages/Dashboard'
 import AddJob from './pages/AddJob'
+import SavedJobs from './pages/SavedJobs'
+import CandidateProfile from './pages/CandidateProfile'
 import ManageJobs from './pages/ManageJobs'
 import ViewApplications from './pages/ViewApplications'
 import 'quill/dist/quill.snow.css'
@@ -22,13 +24,17 @@ const App = () => {
       {showRecruiterLogin && <RecruiterLogin />}
       <ToastContainer />
       <Routes>
+        <Route path='/' element={<Home />} />
         <Route path='/live' element={<Home />} />
+        <Route path='/saved' element={<SavedJobs />} />
+        <Route path='/profile' element={<CandidateProfile />} />
         <Route path='/apply-job/:id' element={<ApplyJob />} />
         <Route path='/applications' element={<Applications />} />
         <Route path='/dashboard' element={<Dashboard />}>
           {
             companyToken ? <>
               <Route path='add-job' element={<AddJob />} />
+              <Route path='edit-job/:id' element={<AddJob />} />
               <Route path='manage-jobs' element={<ManageJobs />} />
               <Route path='view-applications' element={<ViewApplications />} />
             </> : null

@@ -17,6 +17,10 @@ const Applications = () => {
 
   const [isEdit, setIsEdit] = useState(false)
   const [resume, setResume] = useState(null)
+  const [stage,setStage]=useState('')
+  const [busy,setBusy]=useState(null)
+  const [confirmWithdraw,setConfirmWithdraw]=useState(null)
+  const [selected,setSelected]=useState(null)
 
   const { backendUrl, userData, userApplications, userStatus, fetchUserData, fetchUserApplications } = useContext(AppContext)
 
@@ -53,6 +57,9 @@ const Applications = () => {
     setUploading(false)
   }
 
+  async function withdraw(id){
+    setBusy(id);try{const {data}=await axios.post(backendUrl+'/api/users/applications/'+id+'/withdraw',{}, {headers:{Authorization:'Bearer '+await getToken()}});if(!data.success)throw new Error(data.message);toast.success(data.message);await fetchUserApplications();setConfirmWithdraw(null);}catch(error){toast.error(error.response?.data?.message||'Could not withdraw application.');}finally{setBusy(null);}
+  }
   useEffect(() => {
     if (user) {
       fetchUserApplications()
@@ -87,7 +94,9 @@ const Applications = () => {
               </div>
           }
         </div>
-        <h2 className='text-xl font-semibold mb-4'>Jobs Applied</h2>
+        <div className='portal-page-head'><h1>My applications</h1><p>Track your hiring progress.</p></div>
+        <div className='portal-stat-grid mb-6'>{[['Total',userApplications.length],['In review',userApplications.filter(a=>a.status==='In review').length],['Interviews',userApplications.filter(a=>a.status==='Interview').length],['Accepted',userApplications.filter(a=>a.status==='Accepted').length]].map(([label,num])=><div key={label} className='portal-panel'><small>{label}</small><h2>{num}</h2></div>)}</div>
+        <label className='portal-field max-w-xs mb-4'>Filter status<select value={stage} onChange={e=>setStage(e.target.value)}><option value=''>All stages</option>{['Pending','In review','Interview','Accepted','Rejected','Withdrawn'].map(s=><option key={s}>{s}</option>)}</select></label>
         {!userApplications.length && <p className='mb-4 text-gray-500'>Your submitted applications will appear here.</p>}
         <div className='overflow-x-auto'><table className='min-w-full bg-white border rounded-lg'>
           <thead>
@@ -96,12 +105,12 @@ const Applications = () => {
               <th className='py-3 px-4 border-b text-left'>Job Title</th>
               <th className='py-3 px-4 border-b text-left max-sm:hidden'>Location</th>
               <th className='py-3 px-4 border-b text-left max-sm:hidden'>Date</th>
-              <th className='py-3 px-4 border-b text-left'>Status</th>
+              <th className='py-3 px-4 border-b text-left'>Status</th><th className='py-3 px-4 border-b text-left'>Action</th>
             </tr>
           </thead>
           <tbody>
-            {userApplications.filter(job => job.jobId && job.companyId).map((job, index) => true ? (
-              <tr key={index}>
+            {userApplications.filter(job => job.jobId && job.companyId && (!stage||job.status===stage)).map((job) => (
+              <tr key={job._id}>
                 <td className='py-3 px-4 flex items-center gap-2 border-b'>
                   <img className='w-8 h-8' src={job.companyId.image} alt="" />
                   {job.companyId.name}
@@ -114,11 +123,13 @@ const Applications = () => {
                     {job.status}
                   </span>
                 </td>
+                <td className='py-2 px-4 border-b'><button className='portal-outline mr-2' onClick={()=>setSelected(job)}>Timeline</button>{['Pending','In review','Interview'].includes(job.status)&&<>{confirmWithdraw===job._id?<div className='flex gap-2 flex-wrap'><button disabled={busy===job._id} className='portal-outline' onClick={()=>withdraw(job._id)}>Confirm withdrawal</button><button className='portal-text' onClick={()=>setConfirmWithdraw(null)}>Cancel</button></div>:<button className='portal-text' onClick={()=>setConfirmWithdraw(job._id)}>Withdraw</button>}</>}</td>
               </tr>
-            ) : (null))}
+            ))}
           </tbody>
         </table></div>
       </div>
+      {selected&&<div className='portal-modal-backdrop' onClick={e=>e.target===e.currentTarget&&setSelected(null)}><section className='portal-modal' role='dialog' aria-modal='true' aria-label='Application timeline'><button className='portal-close' aria-label='Close timeline' onClick={()=>setSelected(null)}>×</button><h2 className='text-xl font-semibold'>{selected.jobId.title}</h2><p>{selected.companyId.name}</p><h3 className='mt-5 font-semibold'>Application timeline</h3><ol className='portal-timeline'>{(selected.history?.length?selected.history:[{status:selected.status,date:selected.date}]).map((entry,i)=><li key={i}><strong>{entry.status}</strong><small>{new Date(entry.date).toLocaleString()}</small></li>)}</ol>{selected.coverMessage&&<><h3 className='mt-5 font-semibold'>Your cover message</h3><p className='whitespace-pre-wrap'>{selected.coverMessage}</p></>}</section></div>}
       <Footer />
     </>
   ) : <Loading />

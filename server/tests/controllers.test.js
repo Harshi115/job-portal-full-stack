@@ -19,7 +19,7 @@ test('unknown recruiter login returns generic 401 rather than null-password exce
     const res=response();await loginCompany({body:{email:'sample@example.com',password:'example'}},res);assert.equal(res.code,401);
 });
 test('recruiter cannot update a different company application', async t => {
-    t.mock.method(JobApplication,'findOneAndUpdate',async query=>{assert.deepEqual(query,{_id:'application-a',companyId:'company-a'});return null;});
+    t.mock.method(JobApplication,'findOneAndUpdate',async query=>{assert.deepEqual(query,{_id:'application-a',companyId:'company-a',status:{$ne:'Withdrawn'}});return null;});
     const res=response();await ChangeJobApplicationsStatus({company:{_id:'company-a'},body:{id:'application-a',status:'Accepted'}},res);assert.equal(res.code,404);
 });
 test('unsupported application decision rejected', async () => {
